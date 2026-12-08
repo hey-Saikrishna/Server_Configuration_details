@@ -1,1 +1,5 @@
-
+cat /etc/os-release
+nproc
+free -h
+df -h /
+curl -s https://checkip.amazonaws.com

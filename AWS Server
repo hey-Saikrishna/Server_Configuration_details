@@ -3,3 +3,9 @@ nproc
 free -h
 df -h /
 curl -s https://checkip.amazonaws.com
+lsb_release -a
+hostnamectl set-hostname  AWS Server
+sudo -i
+hostname
+hostname -I
+curl -4 ifconfig.me

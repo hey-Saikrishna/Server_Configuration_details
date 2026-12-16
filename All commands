@@ -1,0 +1,10 @@
+# All-in-One Quick Audit Script
+
+
+```bash
+echo "=== SYSTEM & OS ===" && hostnamectl && uptime -p
+echo -e "\n=== CPU & MEMORY ===" && lscpu | grep -E "Model name|CPUs:" && free -h
+echo -e "\n=== STORAGE ===" && df -h / && lsblk
+echo -e "\n=== NETWORK ===" && echo -n "Private IP: " && hostname -I && echo -n "Public IP: " && curl -s https://checkip.amazonaws.com && echo "" && ss -tulnp
+echo -e "\n=== AWS METADATA ===" && TOKEN=\$(curl -s -X PUT "http://169.254.169" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600") && for item in instance-id instance-type placement/availability-zone security-groups; do echo -n "\$item: "; curl -s -H "X-aws-ec2-metadata-token: \(TOKEN" http://169.254.169\)item; echo ""; done
+```

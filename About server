@@ -1,0 +1,76 @@
+# AWS EC2 Server Audit & Inspection Commands
+
+A collection of read-only Linux and AWS Instance Metadata (IMDSv2) commands to quickly check operating system details, hardware specs, storage, network configuration, running processes, and AWS EC2 attributes.
+
+---
+
+## 1. Operating System & Hostname
+
+```bash
+cat /etc/os-release                     # OS name and version details
+lsb_release -a                          # Distribution-specific information
+uname -a                                # Kernel version and system architecture
+hostname                                # Current server hostname
+hostnamectl                             # Detailed hostname, OS, and kernel summary
+uptime -p                               # Server uptime in human-readable format
+```
+
+## 2. CPU, Memory & Storage
+
+```bash
+nproc                                   # Number of CPU cores
+lscpu | grep -E "Model name|CPUs|Thread|Arch"  # CPU model, threads, and architecture
+free -h                                 # RAM and swap memory usage
+df -h /                                 # Root partition disk usage
+df -hT                                  # All mounted disks and filesystem types (ext4, xfs)
+lsblk                                   # Attached EBS volumes and block device layout
+```
+
+## 3. Network, IP & Firewall
+
+```bash
+curl -s https://checkip.amazonaws.com   # Public IPv4 address (via AWS)
+curl -4 ifconfig.me                     # Public IPv4 address (via external service)
+hostname -I                             # Private internal IP address(es)
+ip -brief addr                          # Summary of network interfaces and IPs
+ip route | grep default                 # Default network gateway
+ss -tulnp                               # Open listening ports and associated services
+sudo ufw status                         # Firewall rules (Ubuntu/Debian)
+```
+
+## 4. AWS EC2 Metadata (IMDSv2)
+
+Run this block to fetch AWS-level attributes directly from the EC2 metadata service:
+
+```bash
+TOKEN=\$(curl -s -X PUT "http://169.254.169" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+curl -s -H "X-aws-ec2-metadata-token: \$TOKEN" http://169.254.169; echo
+curl -s -H "X-aws-ec2-metadata-token: \$TOKEN" http://169.254.169; echo
+curl -s -H "X-aws-ec2-metadata-token: \$TOKEN" http://169.254.169; echo
+curl -s -H "X-aws-ec2-metadata-token: \$TOKEN" http://169.254.169; echo
+```
+
+## 5. Processes, Services & Users
+
+```bash
+ps aux --sort=-%mem | head -n 6         # Top 5 processes consuming the most RAM
+ps aux --sort=-%cpu | head -n 6         # Top 5 processes consuming the most CPU
+systemctl list-units --type=service --state=running  # All running background services
+systemctl --failed                      # Check for any crashed/failed services
+who -a                                  # Currently logged-in users and last boot time
+last -n 5                               # Last 5 SSH login sessions
+```
+
+---
+
+## All-in-One Quick Audit Script
+
+Copy and paste this single block into your terminal to run a full summary at once:
+
+```bash
+echo "=== SYSTEM & OS ===" && hostnamectl && uptime -p
+echo -e "\n=== CPU & MEMORY ===" && lscpu | grep -E "Model name|CPUs:" && free -h
+echo -e "\n=== STORAGE ===" && df -h / && lsblk
+echo -e "\n=== NETWORK ===" && echo -n "Private IP: " && hostname -I && echo -n "Public IP: " && curl -s https://checkip.amazonaws.com && echo "" && ss -tulnp
+echo -e "\n=== AWS METADATA ===" && TOKEN=\$(curl -s -X PUT "http://169.254.169" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600") && for item in instance-id instance-type placement/availability-zone security-groups; do echo -n "\$item: "; curl -s -H "X-aws-ec2-metadata-token: \(TOKEN" http://169.254.169\)item; echo ""; done
+```
